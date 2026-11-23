@@ -206,29 +206,40 @@ async function modelReply(input: Message[], instructions: string, model: string,
   const tookenKey = env('TOOKEN_API_KEY');
   const isClaude = Boolean(tookenKey && model === 'claude-opus-5-5');
   const payload = isClaude ? {
-    model, max_tokens: format ? 3000 : 5000,
-    ...(format ? { response_format: { type: 'json_object' } } : {}),
-    messages: [{ role: 'system', content: format
-      ? instructions + '\nВерни только JSON по схеме: ' + JSON.stringify(format.schema) : instructions }, ...input],
+    model, max_tokens: 16000,
+    system: instructions,
+    messages: input,
+    output_config: {
+      effort: 'xhigh',
+      ...(format ? { format: { type: 'json_schema', schema: format.schema } } : {}),
+    },
   } : {
     model, store: false, max_output_tokens: format ? 3000 : 5000, reasoning: { effort: 'low' },
     instructions, input,
     ...(format ? { text: { format: { type: 'json_schema', strict: true, ...format } } } : {}),
   };
   const base = tookenKey ? 'https://tooken.club/v1/' : 'https://api.openai.com/v1/';
-  const response = await fetch(base + (isClaude ? 'chat/completions' : 'responses'), {
+  const response = await fetch(base + (isClaude ? 'messages' : 'responses'), {
     method: 'POST',
-    headers: { Authorization: `Bearer ${tookenKey || env('OPENAI_API_KEY')}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${tookenKey || env('OPENAI_API_KEY')}`,
+      'Content-Type': 'application/json',
+      ...(isClaude ? { 'anthropic-version': '2023-06-01' } : {}),
+    },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(55000),
+    signal: AbortSignal.timeout(isClaude ? 115000 : 55000),
   });
   if (!response.ok) {
     console.error('Model API response status', response.status, model);
     throw new RequestError('Модель не ответила. Проверь подключение и баланс API.', 502);
   }
   const reply = await response.json();
+  if (isClaude && reply.stop_reason === 'max_tokens') {
+    throw new RequestError('Модель достигла лимита ответа. Попробуй разбить запрос на части.', 502);
+  }
   const output = isClaude
-    ? reply.choices?.[0]?.message?.content
+    ? reply.content?.filter((item: { type: string }) => item.type === 'text')
+      .map((item: { text: string }) => item.text).join('\n')
     : reply.output?.flatMap((item: { content?: { type: string; text?: string }[] }) => item.content || [])
       .find((item: { type: string }) => item.type === 'output_text')?.text;
   if (typeof output !== 'string' || !output.trim()) throw new RequestError('Модель вернула пустой ответ. Попробуй ещё раз.', 502);
