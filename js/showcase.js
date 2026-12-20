@@ -4,10 +4,10 @@ import { revealShot, flyShot, flyReel } from './motion.js?v=studio11';
 
 // These are the current games, including those with no public store page yet.
 // The first shot is used in the studio slideshow, the second is the default card.
-// Optional video field on a game is a URL to a finished clip. Omit it for a gallery-only page.
+// Keep the visible runtime and the accessible play label in sync.
 const games = [
   {
-    slug: 'pool-out', aliases: ['poolout'], title: 'Pool Out',
+    slug: 'pool-out', aliases: ['poolout'], title: 'Pool Out', seconds: 30,
     genre: 'Billiards deckbuilder', mode: 'Solo & duel',
     summary: 'Build a poker hand on a pool table. Sink the right balls and play cards to boost your score.',
     headline: 'A poker hand in six pockets',
@@ -23,7 +23,7 @@ const games = [
     ],
   },
   {
-    slug: 'geode-stall', aliases: ['geodestall'], title: 'Geode Stall',
+    slug: 'geode-stall', aliases: ['geodestall'], title: 'Geode Stall', seconds: 30,
     genre: 'Cozy shop sim', mode: 'First person', signed: true,
     summary: 'Crack open rough stones and brush away the dust. Decide which crystals to sell and which to keep.',
     headline: 'From stone to storefront',
@@ -42,7 +42,7 @@ const games = [
     ],
   },
   {
-    slug: 'chainslam', aliases: ['chain'], title: 'CHAINSLAM',
+    slug: 'chainslam', aliases: ['chain'], title: 'CHAINSLAM', seconds: 22,
     genre: 'Co-op FPS roguelite', mode: '1–4 players',
     summary: 'Hunt four island bosses solo or with friends. Take turns hitting the same target to deal up to 8× damage.',
     headline: 'Who takes the next shot?',
@@ -64,7 +64,7 @@ const games = [
 const photo = (g, n, small = false) => `./media/${g.slug}/${n + 1}${small ? '-sm' : ''}.webp?v=play1`;
 for (const g of games) {
   g.status = 'wip';
-  g.video = './media/' + g.slug + '/gameplay.mp4';
+  g.video = './media/' + g.slug + '/gameplay.mp4' + (g.slug === 'chainslam' ? '?v=cut22' : '');
   g.cover_url = photo(g, (g.cover ?? 2) - 1, true);
 }
 
@@ -259,7 +259,7 @@ export function bindShowcase(root) {
 export function gamePage(g) {
   active = games.indexOf(g);
   const open = g.video
-    ? `data-watch="${g.slug}" aria-label="Play 30 seconds of ${g.title} gameplay"`
+    ? `data-watch="${g.slug}" aria-label="Play ${g.seconds} seconds of ${g.title} gameplay"`
     : `data-shot="0" data-game="${g.slug}" aria-label="Enlarge ${g.title} screenshot"`;
   return `<article class="focus-game" data-world="${g.slug}">
     ${scenery(g.slug)}
@@ -275,7 +275,7 @@ export function gamePage(g) {
         <p>${g.summary}</p>
       </div>
       <button class="poster" data-lift="${g.slug === 'pool-out' ? 8 : 4}" ${open}>
-        ${frame(`<img src="${photo(g, 0)}" fetchpriority="high" alt="">`, g.video ? `<span>${play} Gameplay <b>0:30</b></span>` : zoom)}
+        ${frame(`<img src="${photo(g, 0)}" fetchpriority="high" alt="">`, g.video ? `<span>${play} Gameplay <b>${Math.floor(g.seconds / 60)}:${String(g.seconds % 60).padStart(2, "0")}</b></span>` : zoom)}
       </button>
     </div>
     <div class="gallery">

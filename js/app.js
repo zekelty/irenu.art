@@ -1,7 +1,7 @@
 // Публичный сайт (на английском). Админка — admin.html / admin.js (на русском).
 import { changeScene } from './motion.js?v=studio11';
 import { loadAll, studioCopy } from './db.js?v=studio1';
-import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio11';
+import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio12';
 import { esc, paragraphs, safeUrl, hue, initials } from './util.js';
 import { BRAND } from './icons.js';
 import { SOCIALS } from './socials.js';
