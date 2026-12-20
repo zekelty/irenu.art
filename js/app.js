@@ -1,6 +1,7 @@
 // Публичный сайт (на английском). Админка — admin.html / admin.js (на русском).
+import { changeScene } from './motion.js?v=studio11';
 import { loadAll, studioCopy } from './db.js?v=studio1';
-import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio2';
+import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio11';
 import { esc, paragraphs, safeUrl, hue, initials } from './util.js';
 import { BRAND } from './icons.js';
 import { SOCIALS } from './socials.js';
@@ -250,22 +251,46 @@ function renderHome(scrollTo) {
       }));
     afterRender();
   }
-  if (scrollTo === 'top') window.scrollTo(0, 0);
-  else if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
+  const behavior = document.documentElement.hasAttribute('data-changing') ? 'instant' : 'auto';
+  if (scrollTo === 'top') window.scrollTo({ top: 0, behavior });
+  else if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView({ behavior });
 }
+
+// Copy for the public profiles while these fields are empty in the CMS.
+const studioBios = {
+  nikolay: `I’ve been making games for seven years. I’m both a programmer and a game designer, and I’ve spent a lot of that time taking ideas from the first sketch to a playable build.
+
+At IRENU, I work on everything from duels in Pool Out to enemy encounters in CHAINSLAM and the shop economy in Geode Stall. In Pool Out alone, that’s meant designing how a match unfolds and writing the code for the duel table, the room you share, and the bot you can play against.`,
+
+  igor: `We tried to fit everything Igor does into the two job titles under his name. We’re going to need a few more paragraphs.
+
+Take CHAINSLAM. You’ve just beaten an island boss. A portal opens, and the entrance to a dungeon is right there. You’re low on health. Your friend is absolutely convinced there’s a great relic down there. Now the two of you have to vote. Igor helped build the system that puts you in that beautifully awkward position.
+
+He also worked on the little blood flasks that tell you how much trouble you’re in, the icons for the relics you’re risking it all for, and the way a chest reveals what’s inside. That’s one of our favorite things about working with Igor. He can write the rules for a reward and make the last half second before you get it feel incredible.
+
+Give him a pool table and he’ll figure out how to make a controller feel right in a game about precision. In Pool Out, he worked on the ring you use to select a ball, the way focus moves between cards, and the vibration you feel in your hands. He also made the cards draw faster. We have a lot of cards.
+
+Then there’s Geode Stall. Igor worked on the tools at the bench, the lighting in the shop, and how a stone follows your hand when you move it onto a shelf. He even worked on the cat’s corner.
+
+We’re a team of three. Having a programmer and 3D artist who cares as much about the cat’s corner as he does about a boss fight feels a little like cheating.`,
+};
 
 function renderMember(slug) {
   const m = data.members.find((x) => x.slug === slug);
   if (!m) return renderNotFound();
+  const bio = m.bio?.trim() || studioBios[m.slug] || '';
+  const projects = ['nikolay', 'igor'].includes(m.slug)
+    ? [...['pool-out', 'geode-stall', 'chainslam'].map(featured), ...m.projects.filter(archiveOnly)]
+    : m.projects;
   app.innerHTML = `
     <a class="back" href="#/team">← About us</a>
-    <section class="profile">
+    <section class="profile" data-profile="${esc(m.slug)}">
       <div class="profile-photo cut">${media(m.avatar_url, m.slug || m.name, initials(m.name), m.name)}</div>
-      <div>
+      <div class="profile-bio">
         <div class="kicker"><span class="live-dot"></span>${esc(data.site.name || 'irenu')} // team</div>
         <h1>${esc(m.name)}</h1>
         ${m.role ? `<p style="margin:16px 0 0"><span class="player-role">${esc(m.role)}</span></p>` : ''}
-        ${m.bio ? `<div class="prose">${paragraphs(m.bio)}</div>` : ''}
+        ${bio ? `<div class="prose">${paragraphs(bio)}</div>` : ''}
         ${(m.stack || []).length ? `
         <div class="profile-stack">
           <h4>Stack</h4>
@@ -274,15 +299,15 @@ function renderMember(slug) {
         ${linkButtons(m.links)}
       </div>
     </section>
-    ${m.projects.length ? `
+    ${projects.length ? `
     <section class="section">
-      ${sectionHead(1, 'Projects', m.projects.length)}
-      <div class="grid-projects">${m.projects.map(projectCard).join('')}</div>
+      ${sectionHead(1, 'Projects', projects.length)}
+      <div class="grid-projects">${projects.map(projectCard).join('')}</div>
     </section>` : ''}
   `;
   document.title = `${m.name} — ${data.site.name || 'irenu'}`;
   afterRender();
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function renderProject(slug) {
@@ -297,6 +322,8 @@ function renderProject(slug) {
   if (!p) return renderNotFound();
   const links = projectLinks(p);
   app.innerHTML = `
+    <article class="archive-game" data-world="${esc(p.slug)}">
+    <div class="archive-scene" aria-hidden="true">${media(p.cover_url, p.slug || p.title, initials(p.title, 1))}</div>
     <a class="back" href="#/projects">← Projects</a>
     <section class="banner cut">
       ${media(p.cover_url, p.slug || p.title, initials(p.title, 1))}
@@ -316,10 +343,11 @@ function renderProject(slug) {
           </a>`).join('')}</div></div>` : ''}
       </aside>
     </div>
+    </article>
   `;
   document.title = `${p.title} — ${data.site.name || 'irenu'}`;
   afterRender();
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function renderNotFound() {
@@ -448,7 +476,7 @@ function route() {
 
 async function start() {
   initPlayer();
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => changeScene(route));
   // A repeated click on the current hash should still scroll to that section.
   document.addEventListener('click', event => {
     const link = event.target.closest('a');

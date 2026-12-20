@@ -12,9 +12,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRENU — Independent Game Studio</title>
-  <meta name="description" content="Explore Pool Out, Geode Stall and CHAINSLAM. See screenshots and meet the three developers behind IRENU.">
+  <meta name="description" content="Explore Pool Out, Geode Stall and CHAINSLAM. Watch gameplay and meet the three developers behind IRENU.">
   <meta property="og:title" content="IRENU — Independent Game Studio">
-  <meta property="og:description" content="Explore Pool Out, Geode Stall and CHAINSLAM. See screenshots and meet the three developers behind IRENU.">
+  <meta property="og:description" content="Explore Pool Out, Geode Stall and CHAINSLAM. Watch gameplay and meet the three developers behind IRENU.">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="img/brand/irenu-app-icon-dark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">
@@ -29,9 +29,10 @@
   <meta name="theme-color" content="#09090b">
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="media/pool-out/1.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="media/pool-out/1.webp?v=play1" as="image" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/public.css?v=studio2">
+  <link rel="stylesheet" href="css/worlds.css?v=studio11">
 </head>
 <body>
   <header class="topbar">
@@ -53,7 +54,14 @@
       <strong id="cinema-title"></strong>
       <button aria-label="Close" autofocus>×</button>
     </form>
-    <video hidden controls playsinline preload="none"></video>
+    <div class="reel" hidden>
+      <video hidden controls muted playsinline preload="none"></video>
+      <div class="curtain" aria-hidden="true"><i class="shutter"></i><i class="shutter"></i></div>
+      <div class="reel-status">
+        <div class="reel-loading" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span role="status"></span>
+      </div>
+    </div>
     <div class="viewer" hidden>
       <img alt="">
       <div class="viewer-nav"></div>
@@ -67,6 +75,6 @@
     <a href="admin.html" class="footer-admin">team login</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=studio2"></script>
+  <script type="module" src="js/app.js?v=studio11"></script>
 </body>
 </html>
