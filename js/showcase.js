@@ -1,46 +1,63 @@
-// The site highlights these games even before they have a store page.
-// Keep older public links and remove duplicate CMS entries from the archive.
 import { esc } from './util.js';
 
-export const games = [
-  {
-    slug: 'chainslam', aliases: ['chain'], title: 'CHAINSLAM',
-    genre: 'Co-op FPS roguelite', mode: '1–4 players',
-    note: 'Seeking a publisher',
-    summary: 'Hunt four island bosses solo or with friends. Take turns hitting the same target to deal up to 8× damage.',
-    scene: './media/giant.webp', thumb: 'island', still: 'giant',
-    alt: 'The Giant stands between floating islands under a red sky.',
-    headline: 'Who takes the next shot?',
-    description: 'Hit the Butcher, then let a teammate land the next shot. Keep trading hits and the fourth one deals eight times the damage. Seven classes give you different ways to keep the chain going, from a katana to a railgun.\n\nEach island gets tougher as you hunt for relics. Beat its boss and the team votes together. Take the portal with your gear or risk the dungeon for one more rare drop.',
-    pitch: 'We’re looking for a Steam publisher to help launch the demo, prepare the store page and connect with creators. Join us for a co-op run in the current build.',
-    action: 'Request a playthrough',
-  },
+// These are the current games, including those with no public store page yet.
+// The first shot is used in the studio slideshow, the second is the default card.
+// Optional video field on a game is a URL to a finished clip. Omit it for a gallery-only page.
+const games = [
   {
     slug: 'pool-out', aliases: ['poolout'], title: 'Pool Out',
     genre: 'Billiards deckbuilder', mode: 'Solo & duel',
-    note: 'In development',
-    summary: 'Build a poker hand on a pool table. Line up your shot, sink the right balls and play cards to boost your score.',
-    thumb: 'rack', still: 'draft',
-    alt: 'Two players draft illustrated cards before a duel.',
+    summary: 'Build a poker hand on a pool table. Sink the right balls and play cards to boost your score.',
     headline: 'A poker hand in six pockets',
-    description: 'Every ball you sink goes into your hand. A tricky shot might complete a stronger combination, but the cards you’ve picked can make an easy shot worth more.\n\nIn Duel, take turns picking cards from the same set before the break. Every pick is a card your opponent can’t have.',
-    action: 'Ask about Pool Out',
+    description: 'Every ball you sink goes into your hand. A tricky shot might complete a stronger combination, but the cards you’ve picked can make an easy shot worth more. In Duel, take turns picking from the same set of cards before the break.',
+    shots: [
+      'A player lines up a shot in a duel',
+      'Scoring a shot in a solo match',
+      'Choosing a game mode',
+      'Taking turns drafting cards',
+      'Checking the hand before a shot',
+      'The final scores after a duel',
+      'Choosing the strength of a shot in solo play',
+    ],
   },
   {
     slug: 'geode-stall', aliases: ['geodestall'], title: 'Geode Stall',
-    genre: 'Cozy shop sim', mode: 'First person',
-    note: 'Publisher signed',
-    summary: 'Crack open rough stones, brush away the dust and see what’s hiding inside. Decide which crystals to sell and which to keep.',
-    thumb: 'amethyst', still: 'strike',
-    alt: 'A geode being cracked open at the workshop bench.',
+    genre: 'Cozy shop sim', mode: 'First person', signed: true,
+    summary: 'Crack open rough stones and brush away the dust. Decide which crystals to sell and which to keep.',
     headline: 'From stone to storefront',
-    description: 'Tap a geode along its seam until the two halves split apart. Brush each face clean to uncover the colour and shape of the crystals inside.\n\nBack at the stall, match your finds to customer orders or keep a favourite for your collection. The workshop cat keeps you company at the bench.',
-    action: 'Ask about Geode Stall',
+    description: 'Tap a geode along its seam until the two halves split apart. Brush each face clean to uncover the colour and shape of the crystals inside. Back at the stall, match your finds to customer orders or keep a favourite for your collection.',
+    shots: [
+      'A freshly split geode on the cutting mat',
+      'A close look at purple crystals',
+      'The workshop and its tools at night',
+      'Appraising a pair of cut stones',
+      'Crystals for sale at the stall',
+      'The workshop cat using its scratching post',
+      'Negotiating with a collector at the counter',
+    ],
   },
-].map(game => ({
-  ...game, status: 'wip', cover_url: './media/' + game.slug + '.webp',
-  video: './media/' + game.slug + '.mp4',
-}));
+  {
+    slug: 'chainslam', aliases: ['chain'], title: 'CHAINSLAM', cover: 5,
+    genre: 'Co-op FPS roguelite', mode: '1–4 players',
+    summary: 'Hunt four island bosses solo or with friends. Take turns hitting the same target to deal up to 8× damage.',
+    headline: 'Who takes the next shot?',
+    description: 'Hit the Butcher, then let a teammate land the next shot. Keep trading hits and the fourth one deals eight times the damage. Each island gets tougher as you hunt for relics. Beat its boss and the team votes to take the portal or risk the dungeon for one more rare drop.',
+    shots: [
+      'A flaming skeleton on a snowy island',
+      'A giant looms above the tree line',
+      'Twin pistols on a stone bridge',
+      'A fight in an ice cavern',
+      'A towering creature silhouetted against the red sky',
+      'A team takes on the Orc',
+      'A beam of light over a circular platform',
+    ],
+  },
+];
+const photo = (g, n, small = false) => `./media/${g.slug}/${n + 1}${small ? '-sm' : ''}.webp`;
+for (const g of games) {
+  g.status = 'wip';
+  g.cover_url = photo(g, (g.cover ?? 2) - 1, true);
+}
 
 export function featured(slug) {
   return games.find(g => g.slug === slug || g.aliases.includes(slug));
@@ -55,133 +72,220 @@ const svg = path => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0
 export const arrow = svg('<path d="M5 19 19 5M5 5h14v14"/>');
 const next = svg('<path d="M3 12h17M13 5l7 7-7 7"/>');
 const play = svg('<path d="M6 3.8 20 12 6 20.2Z" fill="currentColor" stroke-linejoin="round"/>');
-
-let active = 0;
-const label = g => `<div class="overline"><i class="stripes"></i>${g.genre}<b></b>${g.mode}</div>`;
+const pause = svg('<path d="M8 5v14m8-14v14" stroke-width="4"/>');
+const zoom = svg('<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>');
+const number = i => String(i + 1).padStart(2, '0');
+const stepButton = (dir, noun) => `<button class="round" data-step="${dir}" aria-label="${dir < 0 ? 'Previous' : 'Next'} ${noun}">${next}</button>`;
+const signed = g => g.signed ? '<span class="signed">Publisher signed</span>' : '';
 const watch = g => `<button class="action hot" data-watch="${g.slug}">${play} Watch gameplay</button>`;
 
-function feature(g) {
-  return `<div class="feature-text">
-    ${label(g)}
-    <h1>${g.title}</h1>
-    <p>${g.summary}</p>
-    <div class="actions">
-      ${watch(g)}
-      <a class="action ghost" href="#/project/${g.slug}">Game details ${arrow}</a>
+function gameLink(g) {
+  return `<a class="game-tile" data-game="${g.slug}" href="#/project/${g.slug}">
+    <div class="tile-art"><img alt="" src="${g.cover_url}"></div>
+    ${signed(g)}
+    <div class="tile-label">
+      <div><h3>${g.title}</h3><span>${g.genre}</span></div>
+      ${arrow}
     </div>
+  </a>`;
+}
+
+let active = 0;
+const period = 5500;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = motion.matches;
+
+export function showcase() {
+  return `<div class="showcase">
+    <section class="stage" aria-label="IRENU studio">
+      <div class="identity">
+        <span class="overline"><i class="stripes"></i>Independent game studio</span>
+        <h1><img src="./img/brand/irenu-logo-white.svg" width="540" height="171" alt="IRENU"></h1>
+        <p>We’re three developers making a billiards deckbuilder, a crystal shop sim and a co‑op shooter for PC.</p>
+        <a class="action hot" href="#/team">Meet the team ${next}</a>
+      </div>
+      <div class="slides" aria-label="Game previews" aria-roledescription="carousel" role="region">
+        <div class="scene-glow" aria-hidden="true">
+          ${games.map((g, i) => `<img alt="" src="${photo(g, 0, true)}" data-visible="${i === active}" fetchpriority="low">`).join('')}
+        </div>
+        <a class="scenes" href="#/project/${games[active].slug}" aria-label="Explore ${games[active].title}">
+          ${games.map((g, i) => `<img alt="" src="${photo(g, 0)}" data-visible="${i === active}" fetchpriority="${i === active ? 'high' : 'low'}">`).join('')}
+        </a>
+        <div class="slide-controls">
+          <a class="slide-name" href="#/project/${games[active].slug}">${games[active].title} ${arrow}</a>
+          <div class="progress">${games.map((g,i) => `<button data-index="${i}" aria-label="Show ${g.title}" aria-pressed="${i === active}"></button>`).join('')}</div>
+          ${stepButton(-1, 'game')}
+          <button class="round toggle"></button>
+          ${stepButton(1, 'game')}
+        </div>
+      </div>
+    </section>
+    <section class="lineup" id="games">
+      <div class="rail-head">
+        <h2><i class="stripes"></i>In development</h2><span></span>
+        <a href="#/projects">More games ${next}</a>
+      </div>
+      <div class="game-strip">${games.map(gameLink).join('')}</div>
+    </section>
   </div>`;
 }
 
-export function showcase() {
-  return `<section class="showcase" id="games" aria-label="Featured games" aria-roledescription="carousel">
-    <div class="stage">
-      <div class="backdrop" aria-hidden="true">
-        ${games.map((g, i) => `<img class="scene ${g.slug}" src="${g.scene || g.cover_url}" alt="" fetchpriority="${i === active ? 'high' : 'low'}" data-visible="${i === active}">`).join('')}
-      </div>
-      <div class="feature" aria-live="polite" aria-atomic="true">${feature(games[active])}</div>
-    </div>
-    <div class="lineup">
-      <div class="rail-head">
-        <h2>In development</h2><span class="line"></span>
-        <span class="ordinal" aria-hidden="true">0${active+1}</span><span class="total" aria-hidden="true"> / &nbsp;0${games.length}</span>
-        <button data-step="-1" aria-label="Previous game">${next}</button>
-        <button data-step="1" aria-label="Next game">${next}</button>
-      </div>
-      <div class="game-strip">
-        ${games.map((g, i) => `
-          <button class="pick ${g.slug}" data-pick="${i}" aria-pressed="${i === active}">
-            <img src="./media/${g.thumb}.webp" alt="">
-            <span class="pick-label"><strong>${g.title}</strong><small>${g.note}</small></span>
-            ${arrow}
-          </button>`).join('')}
-      </div>
-    </div>
-  </section>`;
+function swipe(el, move) {
+  let start;
+  el.addEventListener('touchstart', e => {
+    start = e.touches.length === 1 ? e.touches[0] : null;
+  }, { passive: true });
+  el.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (!start || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 2)) {
+      if (e.cancelable) e.preventDefault();
+      move(dx > 0 ? -1 : 1);
+    }
+    start = null;
+  });
 }
 
+// Keep automatic changes inside the slide area. Never move focus or scroll.
 export function bindShowcase(root) {
-  const picks = root.querySelectorAll('[data-pick]');
-  const scenes = root.querySelectorAll('.scene');
+  const box = root.querySelector('.slides');
+  const art = box.querySelector('.scenes');
+  const scenes = art.querySelectorAll('img');
+  const glow = box.querySelectorAll('.scene-glow img');
+  const selectors = box.querySelectorAll('[data-index]');
+  const link = box.querySelector('.slide-name');
+  const toggle = box.querySelector('.toggle');
+  const elapsed = document.createElement('span');
+  elapsed.className = 'elapsed';
+  elapsed.style.setProperty('--period', period + 'ms');
+  let timer, visible = true;
+  function schedule() {
+    clearTimeout(timer);
+    elapsed.remove();
+    if (!root.isConnected) return;
+    toggle.innerHTML = paused ? play : pause;
+    toggle.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+    if (!paused && visible && !document.hidden && !box.querySelector('a:focus-visible')) {
+      selectors[active].append(elapsed);
+      timer = setTimeout(() => select(active + 1), period);
+    }
+  }
   function select(index) {
     active = (index + games.length) % games.length;
-    picks.forEach((p, i) => {
-      p.setAttribute('aria-pressed', i === active);
-      scenes[i].dataset.visible = i === active;
+    const g = games[active];
+    art.href = link.href = '#/project/' + g.slug;
+    art.setAttribute('aria-label', 'Explore ' + g.title);
+    link.innerHTML = g.title + ' ' + arrow;
+    scenes.forEach((s, i) => {
+      glow[i].dataset.visible = s.dataset.visible = i === active;
+      selectors[i].setAttribute('aria-pressed', i === active);
     });
-    root.querySelector('.feature').innerHTML = feature(games[active]);
-    root.querySelector('.ordinal').textContent = '0' + (active + 1);
-    // Keep both the new title and its actions on screen on small displays.
-    const top = root.getBoundingClientRect().top;
-    if (top < -40) root.scrollIntoView({ block: 'start' });
+    schedule();
   }
-  picks.forEach((p, i) => p.onclick = () => select(i));
-  root.querySelectorAll('[data-step]').forEach(b =>
-    b.onclick = () => select(active + Number(b.dataset.step)));
-  root.addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
-    select(active + (e.key === 'ArrowLeft' ? -1 : 1));
-    picks[active].focus({ preventScroll: true });
-  });
-  let origin;
-  root.addEventListener('touchstart', e => { origin = e.touches[0]; }, { passive: true });
-  root.addEventListener('touchend', e => {
-    if (!origin || e.touches.length) return;
-    const dx = e.changedTouches[0].clientX - origin.clientX;
-    const dy = e.changedTouches[0].clientY - origin.clientY;
-    if (Math.abs(dx) > Math.max(55, 2 * Math.abs(dy))) select(dx > 0 ? -1 : 1);
-    origin = null;
-  });
+  const move = dir => select(active + dir);
+  toggle.onclick = () => { paused = !paused; schedule(); };
+  selectors.forEach((button, i) => button.onclick = () => select(i));
+  box.querySelectorAll('[data-step]').forEach(b => b.onclick = () => move(Number(b.dataset.step)));
+  box.onkeydown = e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      move(e.key === 'ArrowRight' ? 1 : -1);
+    }
+  };
+  swipe(box, move);
+  art.onfocus = link.onfocus = schedule;
+  art.onblur = link.onblur = () => queueMicrotask(schedule);
+  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); });
+  observer.observe(box);
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  document.addEventListener('visibilitychange', schedule, options);
+  motion.addEventListener('change', () => { paused = motion.matches; schedule(); }, options);
+  schedule();
+  return () => { controller.abort(); observer.disconnect(); clearTimeout(timer); };
 }
 
-export function gamePage(game, email) {
-  active = games.indexOf(game);
-  const other = games[(active + 1) % games.length];
-  const subject = encodeURIComponent(game.title + (active === 0 ? ' — Publishing & playthrough' : ' — Enquiry'));
+export function gamePage(g) {
+  active = games.indexOf(g);
+  const open = g.video
+    ? `data-watch="${g.slug}" aria-label="Play ${g.title} gameplay"`
+    : `data-shot="0" data-game="${g.slug}" aria-label="Enlarge ${g.title} screenshot"`;
   return `<article class="focus-game">
-    <a class="back" href="#/games">← Featured games</a>
+    <a class="back" href="#/games">← All games</a>
     <div class="game-intro">
       <div>
-        ${label(game)}
-        <h1>${game.title}</h1>
-        <p>${game.summary}</p>
+        <span class="overline"><i class="stripes"></i>In development</span>
+        <h1>${g.title}</h1>
+        <div class="game-meta"><span>${g.genre}</span><span>${g.mode}</span>${signed(g)}</div>
+        <p>${g.summary}</p>
+        ${g.video ? watch(g) : ''}
       </div>
-      <div class="poster">
-        <img src="${game.cover_url}" alt="">
-        ${watch(game)}
+      <button class="poster" ${open}>
+        <img src="${photo(g, 0)}" alt="">
+        ${g.video ? `<span>${play}</span>` : zoom}
+      </button>
+    </div>
+    <div class="gallery">
+      <div class="rail-head"><h2><i class="stripes"></i>Screenshots</h2><span></span><button class="view-all" data-game="${g.slug}" data-shot="0">View all ${g.shots.length} ${zoom}</button></div>
+      <div class="stills">
+        ${g.shots.slice(1).map((alt,i) => `<button data-shot="${i + 1}" data-game="${g.slug}" aria-label="Enlarge ${esc(alt)}">
+          <img src="${photo(g, i + 1, true)}" alt="${esc(alt)}" loading="lazy">${zoom}
+        </button>`).join('')}
       </div>
     </div>
-    <div class="game-notes">
-      <div>
-        <h2>${game.headline}</h2>
-        ${game.description.split('\n\n').map(s => `<p>${s}</p>`).join('')}
-      </div>
-      <aside>
-        <span class="overline"><i class="stripes"></i>${game.note}</span>
-        ${game.pitch ? `<p>${game.pitch}</p>` : ''}
-        <a class="action ghost" href="${esc(email)}?subject=${subject}">${game.action} ${arrow}</a>
-      </aside>
-    </div>
-    <img class="wide-still ${game.slug}" src="./media/${game.still}.webp" loading="lazy" alt="${game.alt}">
-    <a class="next-game" href="#/project/${other.slug}">Next game <strong>${other.title}</strong> ${arrow}</a>
+    <div class="game-notes"><h2>${g.headline}</h2><p>${g.description}</p></div>
+    <div class="rail-head"><h2><i class="stripes"></i>More from IRENU</h2><span></span></div>
+    <div class="game-strip more">${games.filter(other => other !== g).map(gameLink).join('')}</div>
   </article>`;
 }
 
 export function initPlayer() {
   const dialog = document.getElementById('cinema');
+  const title = dialog.querySelector('strong');
   const video = dialog.querySelector('video');
   const link = dialog.querySelector('a');
+  const viewer = dialog.querySelector('.viewer');
+  const image = viewer.querySelector('img');
+  const nav = viewer.querySelector('.viewer-nav');
+  nav.innerHTML = stepButton(-1, 'screenshot') + '<span aria-live="polite"></span>' + stepButton(1, 'screenshot');
+  let game, index;
+  function display(delta) {
+    if (!game || viewer.hidden) return;
+    index = (index + delta + game.shots.length) % game.shots.length;
+    image.src = photo(game, index);
+    image.alt = game.shots[index];
+    title.textContent = game.title;
+    nav.querySelector('span').textContent = number(index) + ' / ' + String(game.shots.length).padStart(2,'0');
+  }
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => display(Number(b.dataset.step)));
+  swipe(viewer, display);
+  dialog.addEventListener('keydown', e => {
+    if (viewer.hidden || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    display(e.key === 'ArrowRight' ? 1 : -1);
+  });
   document.addEventListener('click', e => {
-    const trigger = e.target.closest('[data-watch]');
+    const trigger = e.target.closest('[data-watch], [data-shot]');
     if (!trigger) return;
-    const game = featured(trigger.dataset.watch);
-    dialog.querySelector('strong').textContent = game.title + ' / Gameplay';
-    video.poster = game.cover_url;
-    video.src = link.href = game.video;
-    video.setAttribute('aria-label', game.title + ' gameplay, no audio');
+    const { watch, shot } = trigger.dataset;
+    viewer.hidden = Boolean(watch);
+    video.hidden = !watch;
     link.hidden = true;
+    if (watch) {
+      game = featured(watch);
+      title.textContent = game.title + ' / Gameplay';
+      video.poster = photo(game, 0);
+      video.src = link.href = game.video;
+      video.setAttribute('aria-label', title.textContent);
+    } else {
+      game = featured(trigger.dataset.game);
+      index = Number(shot);
+      display(0);
+    }
     dialog.showModal();
-    video.play().catch(() => { /* Native controls remain usable if playback needs a tap. */ });
+    if (watch) video.play().catch(() => { /* Keep native controls for tap-to-play. */ });
   });
   video.onerror = () => { if (video.hasAttribute('src')) link.hidden = false; };
   dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
@@ -189,6 +293,7 @@ export function initPlayer() {
     video.pause();
     video.removeAttribute('src');
     video.load();
+    image.removeAttribute('src');
   };
   window.addEventListener('hashchange', () => dialog.close());
 }

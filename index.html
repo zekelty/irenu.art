@@ -12,29 +12,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRENU — Independent Game Studio</title>
-  <meta name="description" content="Explore CHAINSLAM, Pool Out and Geode Stall. Watch gameplay and meet the three developers behind IRENU.">
+  <meta name="description" content="Explore Pool Out, Geode Stall and CHAINSLAM. See screenshots and meet the three developers behind IRENU.">
   <meta property="og:title" content="IRENU — Independent Game Studio">
-  <meta property="og:description" content="Explore CHAINSLAM, Pool Out and Geode Stall. Watch gameplay and meet the three developers behind IRENU.">
+  <meta property="og:description" content="Explore Pool Out, Geode Stall and CHAINSLAM. See screenshots and meet the three developers behind IRENU.">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="img/brand/irenu-app-icon-dark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://irenu.art/">
-  <meta property="og:image" content="https://irenu.art/media/irenu.jpg">
-  <meta property="og:image:alt" content="IRENU games in development — CHAINSLAM, Pool Out and Geode Stall">
+  <meta property="og:image" content="https://irenu.art/media/studio.jpg">
+  <meta property="og:image:alt" content="IRENU games in development — Pool Out, Geode Stall and CHAINSLAM">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://irenu.art/media/irenu.jpg">
-  <meta name="theme-color" content="#07070a">
+  <meta name="twitter:image" content="https://irenu.art/media/studio.jpg">
+  <meta name="theme-color" content="#09090b">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="media/giant.webp" as="image">
+  <link rel="preload" href="media/pool-out/1.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/public.css">
+  <link rel="stylesheet" href="css/public.css?v=studio2">
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="#/" aria-label="IRENU home"><img src="img/brand/irenu-lockup-horizontal-white.svg" alt="IRENU" width="128" height="38"></a>
+    <a class="logo" href="#/" aria-label="IRENU home"><img src="img/brand/irenu-icon-white.svg" alt="IRENU" width="40" height="40"></a>
     <nav class="nav" aria-label="Main">
       <a href="#/games">Games</a>
       <a href="#/team">Studio</a>
@@ -44,15 +45,19 @@
   </header>
 
   <main id="app">
-    <noscript>IRENU is a three-person game studio. Watch <a href="media/chainslam.mp4">CHAINSLAM</a>, <a href="media/pool-out.mp4">Pool Out</a> and <a href="media/geode-stall.mp4">Geode Stall</a>. <a href="mailto:infinityrequiemstudios@gmail.com">Contact the team</a>.</noscript>
+    <noscript>IRENU is a three-person game studio. See <a href="media/pool-out/1.webp">Pool Out</a>, <a href="media/geode-stall/1.webp">Geode Stall</a> and <a href="media/chainslam/1.webp">CHAINSLAM</a>. Contact us at infinityrequiemstudios@gmail.com.</noscript>
   </main>
 
-  <dialog id="cinema" aria-label="Gameplay video">
+  <dialog id="cinema" aria-labelledby="cinema-title">
     <form method="dialog">
-      <strong></strong>
-      <button aria-label="Close video" autofocus>×</button>
+      <strong id="cinema-title"></strong>
+      <button aria-label="Close" autofocus>×</button>
     </form>
-    <video controls playsinline preload="none"></video>
+    <video hidden controls playsinline preload="none"></video>
+    <div class="viewer" hidden>
+      <img alt="">
+      <div class="viewer-nav"></div>
+    </div>
     <a hidden>Open video file ↗</a>
   </dialog>
 
@@ -62,6 +67,6 @@
     <a href="admin.html" class="footer-admin">team login</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=studio1"></script>
+  <script type="module" src="js/app.js?v=studio2"></script>
 </body>
 </html>

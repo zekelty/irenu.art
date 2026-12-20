@@ -1,6 +1,6 @@
 // Публичный сайт (на английском). Админка — admin.html / admin.js (на русском).
 import { loadAll, studioCopy } from './db.js?v=studio1';
-import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js';
+import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio2';
 import { esc, paragraphs, safeUrl, hue, initials } from './util.js';
 import { BRAND } from './icons.js';
 import { SOCIALS } from './socials.js';
@@ -95,6 +95,13 @@ function linkButtons(links, primaryFirst = false) {
 
 // Плитка контакта: иконка, подпись, ник
 function contactTile(c) {
+  if (c.url.startsWith('mailto:')) {
+    return `<button class="contact copy-address reveal" type="button" aria-label="Copy email address">
+      <span class="contact-ico">${icon(c.url)}</span>
+      <span class="contact-text"><small aria-live="polite">Copy email</small><b>${esc(prettyContact(c.url).split('?')[0])}</b></span>
+      <svg class="contact-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>
+    </button>`;
+  }
   return `
     <a class="contact cut reveal" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">
       <span class="contact-ico">${icon(c.url) || '↗'}</span>
@@ -167,20 +174,20 @@ function playerCard(m) {
 }
 
 // ── страницы ───────────────────────────────────────────
-function studioEmail() {
-  return data?.site.contacts?.find(c => c?.url?.startsWith('mailto:'))?.url || 'mailto:infinityrequiemstudios@gmail.com';
-}
+let stopShowcase;
 
 function renderHome(scrollTo) {
   if (!app.querySelector('.showcase')) {
     app.innerHTML = showcase() + '<div id="catalog"></div>';
-    bindShowcase(app.querySelector('.showcase'));
+    stopShowcase = bindShowcase(app.querySelector('.showcase'));
   }
-  if (!data) return;
+  if (!data) {
+    if (scrollTo === 'games') document.getElementById('games')?.scrollIntoView();
+    return;
+  }
   const { site, members } = data;
   const projects = data.projects.filter(archiveOnly);
-  const email = studioEmail();
-  const about = studioCopy(site) || 'We’re three developers who’ve been making games together for over three years. We handle game design, programming and 3D art in-house, from our first prototypes to shipping on Steam.';
+  const about = studioCopy(site) || 'We’ve been making games together for over three years. The three of us handle game design, programming and 3D art, from the first prototype through release on Steam.';
   const catalog = document.getElementById('catalog');
   document.title = 'IRENU — Independent Game Studio';
   if (!catalog.childElementCount) {
@@ -200,14 +207,7 @@ function renderHome(scrollTo) {
         ${members.length ? `<div class="grid-team">${members.map(playerCard).join('')}</div>` : ''}
       </section>
       <section class="section" id="contacts">
-        <div class="invite">
-          <div>
-            <span class="overline"><i class="stripes"></i>Publishing enquiries</span>
-            <h2>Play CHAINSLAM with us</h2>
-            <p>We’re looking for a Steam publisher. Get in touch to arrange a co-op session with our team.</p>
-          </div>
-          <a class="action hot" href="${esc(email)}?subject=CHAINSLAM%20%E2%80%94%20Co-op%20session">Request a playthrough ${arrow}</a>
-        </div>
+        <h2>Get in touch</h2>
         <div class="contacts">${(site.contacts || []).filter(c => c?.url).map(contactTile).join('')}</div>
       </section>
       <section class="section" id="projects">
@@ -221,6 +221,23 @@ function renderHome(scrollTo) {
         <div class="contacts">${SOCIALS.map(contactTile).join('')}</div>
       </section>
     `;
+    catalog.querySelectorAll('.copy-address').forEach(button => {
+      const address = button.querySelector('b');
+      const label = button.querySelector('small');
+      let reset;
+      button.onclick = async () => {
+        clearTimeout(reset);
+        try {
+          await navigator.clipboard.writeText(address.textContent);
+          label.textContent = 'Email copied';
+        } catch {
+          const selection = window.getSelection();
+          selection.selectAllChildren(address);
+          label.textContent = 'Select Copy to save address';
+        }
+        reset = setTimeout(() => { label.textContent = 'Copy email'; }, 3000);
+      };
+    });
     app.querySelectorAll('[data-filter]').forEach(btn =>
       btn.addEventListener('click', () => {
         filter = btn.dataset.filter;
@@ -233,8 +250,8 @@ function renderHome(scrollTo) {
       }));
     afterRender();
   }
-  if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
-  else if (location.hash) window.scrollTo(0, 0);
+  if (scrollTo === 'top') window.scrollTo(0, 0);
+  else if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
 }
 
 function renderMember(slug) {
@@ -271,7 +288,7 @@ function renderMember(slug) {
 function renderProject(slug) {
   const game = featured(slug);
   if (game) {
-    app.innerHTML = gamePage(game, studioEmail());
+    app.innerHTML = gamePage(game);
     document.title = game.title + ' — IRENU';
     window.scrollTo({ top: 0, behavior: 'instant' });
     return;
@@ -410,7 +427,13 @@ function route() {
   const [page, slug] = location.hash.replace(/^#\/?/, '').split('/').map(part => {
     try { return decodeURIComponent(part); } catch { return part; }
   });
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#/${page || 'games'}`));
+  const section = page === 'project' ? (featured(slug) ? 'games' : 'projects')
+    : ['member', 'about'].includes(page) ? 'team' : page || 'games';
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.hash === '#/' + section));
+  if (['member', 'project', String(EGG)].includes(page)) {
+    stopShowcase?.();
+    stopShowcase = null;
+  }
   if (page === String(EGG)) return render23();
   if (!data && (page === 'member' || (page === 'project' && !featured(slug)))) {
     app.innerHTML = '<div class="loading">Loading…</div>';
@@ -420,21 +443,21 @@ function route() {
   if (page === 'project') return renderProject(slug);
   if (page === 'about') return renderHome('team');
   if (['projects', 'team', 'contacts', 'games'].includes(page)) return renderHome(page);
-  return renderHome();
+  return renderHome('top');
 }
 
 async function start() {
   initPlayer();
   window.addEventListener('hashchange', route);
   // A repeated click on the current hash should still scroll to that section.
-  document.querySelector('.topbar').addEventListener('click', event => {
+  document.addEventListener('click', event => {
     const link = event.target.closest('a');
-    if (link && link.hash === location.hash) route();
+    if (!event.defaultPrevented && link?.getAttribute('href')?.startsWith('#/') && link.hash === location.hash) route();
   });
   route();
   const fs = document.getElementById('footer-socials');
   fs.innerHTML = socialIcons(SOCIALS, 'socials footer-socials-row');
-  // The featured carousel and videos don't depend on the CMS or its CDN.
+  // The featured carousel and galleries don't depend on the CMS or its CDN.
   let timer;
   try {
     data = await Promise.race([
@@ -457,7 +480,8 @@ async function start() {
   }
   const name = data.site.name || 'irenu';
   document.querySelectorAll('[data-site-name]').forEach(el => { el.textContent = name; });
-  if (!app.querySelector('.focus-game, .egg-page')) route();
+  if (app.querySelector('.showcase') && ['', '#/', '#/games'].includes(location.hash)) renderHome();
+  else if (!app.querySelector('.focus-game, .egg-page')) route();
 }
 
 start();
