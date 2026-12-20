@@ -47,12 +47,18 @@ const DEMO = {
   }).flatMap(([p, ms]) => ms.map((m) => ({ project_id: p, member_id: m }))),
 };
 
+// The old placeholder copy still lives in the site row. Keep editor overrides working.
+export function studioCopy(site) {
+  return [site.tagline === DEMO.site.tagline ? '' : site.tagline,
+    site.about === DEMO.site.about ? '' : site.about].filter(Boolean).join('\n\n');
+}
+
 const bySort = (a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''));
 
 const forceDemo = new URLSearchParams(location.search).has('demo'); // ?demo — посмотреть дизайн на примерах
 
-export async function loadAll() {
-  const sb = forceDemo ? null : await getClient();
+export async function loadAll({ snapshot = false } = {}) {
+  const sb = forceDemo || snapshot ? null : await getClient();
   let raw;
   if (!sb) {
     raw = DEMO;

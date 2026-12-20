@@ -1,5 +1,6 @@
 // Публичный сайт (на английском). Админка — admin.html / admin.js (на русском).
-import { loadAll } from './db.js';
+import { loadAll, studioCopy } from './db.js?v=studio1';
+import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js';
 import { esc, paragraphs, safeUrl, hue, initials } from './util.js';
 import { BRAND } from './icons.js';
 import { SOCIALS } from './socials.js';
@@ -56,7 +57,6 @@ function prettyContact(url) {
 
 // ── куски разметки ─────────────────────────────────────
 const pad = (n) => String(n).padStart(2, '0');
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function phBg(seed) {
   // Тёмная заглушка с красным свечением; положение свечения у каждого своё
@@ -134,7 +134,7 @@ function filters(projects) {
   const present = Object.keys(STATUS).filter((s) => projects.some((p) => p.status === s));
   if (present.length < 2) return '';
   const chip = (key, label, n) =>
-    `<button class="chip ${filter === key ? 'active' : ''}" data-filter="${key}">${label}<span>${pad(n)}</span></button>`;
+    `<button class="chip ${filter === key ? 'active' : ''}" data-filter="${key}" aria-pressed="${filter === key}">${label}<span>${pad(n)}</span></button>`;
   return `<div class="filters reveal" role="toolbar" aria-label="Filter projects">
     ${chip('all', 'All', projects.length)}
     ${present.map((s) => chip(s, FILTER_LABEL[s], projects.filter((p) => p.status === s).length)).join('')}
@@ -142,108 +142,99 @@ function filters(projects) {
 }
 
 function projectCard(p) {
-  const stack = p.members.length
-    ? `<div class="stack" title="${esc(p.members.map((m) => m.name).join(', '))}">${p.members.slice(0, 5).map(avatar).join('')}</div>`
-    : '<span></span>';
   return `
     <a class="card cut reveal" href="#/project/${encodeURIComponent(p.slug)}">
       <div class="card-media">${media(p.cover_url, p.slug || p.title, initials(p.title, 1))}${badge(p.status)}</div>
       <div class="card-body">
-        <div class="meta">${p.year ? `<span class="year">${esc(p.year)}</span>` : ''}${tags(p.tags)}</div>
         <h3 class="card-title">${esc(p.title)}</h3>
         ${p.summary ? `<p class="card-text">${esc(p.summary)}</p>` : ''}
-        <div class="card-foot">${stack}<span class="arrow">View →</span></div>
       </div>
     </a>`;
 }
 
-// Карточка участника: вся карточка — ссылка на профиль, иконки сверху — личные контакты
+// Карточка участника: вся карточка — ссылка на профиль, иконки под именем — личные контакты
 function playerCard(m) {
-  const n = m.projects.length;
   return `
     <div class="player cut reveal">
       <a class="player-link" href="#/member/${encodeURIComponent(m.slug)}" aria-label="${esc(m.name)}"></a>
       <div class="player-media">${media(m.avatar_url, m.slug || m.name, initials(m.name), m.name)}</div>
-      ${socialIcons(m.links)}
       <div class="player-info">
-        ${m.role ? `<span class="player-role">${esc(m.role)}</span>` : ''}
         <h3>${esc(m.name)}</h3>
-        ${n ? `<span class="player-count">${plural(n, 'project')}</span>` : ''}
+        ${m.role ? `<span class="player-role">${esc(m.role)}</span>` : ''}
+        ${socialIcons(m.links)}
       </div>
     </div>`;
 }
 
 // ── страницы ───────────────────────────────────────────
+function studioEmail() {
+  return data?.site.contacts?.find(c => c?.url?.startsWith('mailto:'))?.url || 'mailto:infinityrequiemstudios@gmail.com';
+}
+
 function renderHome(scrollTo) {
-  const { site, members, projects, demo } = data;
-  const name = site.name || 'irenu';
-  const years = projects.map((p) => p.year).filter(Boolean);
-  const since = years.length ? Math.min(...years) : null;
-  // Бегущая строка: повторяем названия, пока половина ленты не станет шире любого экрана,
-  // потом удваиваем — анимация сдвигает ровно на половину, и шов не виден.
-  let tickerItems = projects.length ? projects.map((p) => p.title) : [name, 'team'];
-  while (tickerItems.join('').length < 160) tickerItems = tickerItems.concat(tickerItems);
-  const ticker = [...tickerItems, ...tickerItems].map((t) => `<span>${esc(t)}</span>`).join('');
-  let idx = 0;
-
-  app.innerHTML = `
-    ${demo ? `<p class="notice"><b>Demo mode.</b> Sample data for previewing the design — the live data is on the <a href="./">home page</a>.</p>` : ''}
-    <section class="hero">
-      <div class="kicker"><span class="live-dot"></span>Team${since ? ` // since ${esc(since)}` : ''}</div>
-      <h1 class="hero-logo">
-        <img src="img/brand/irenu-logo-white.svg" alt="${esc(name)}" width="760" height="241">
-        <img class="echo" src="img/brand/irenu-logo-mono-white.svg" alt="" aria-hidden="true">
-      </h1>
-      ${site.tagline ? `<p class="hero-tag">${esc(site.tagline)}</p>` : ''}
-      <div class="hero-row">
-        <div class="stats">
-          <div class="stat"><b>${pad(projects.length)}</b><span>projects</span></div>
-          <div class="stat"><b>${pad(members.length)}</b><span>members</span></div>
-          ${since ? `<div class="stat"><b>${esc(since)}</b><span>since</span></div>` : ''}
+  if (!app.querySelector('.showcase')) {
+    app.innerHTML = showcase() + '<div id="catalog"></div>';
+    bindShowcase(app.querySelector('.showcase'));
+  }
+  if (!data) return;
+  const { site, members } = data;
+  const projects = data.projects.filter(archiveOnly);
+  const email = studioEmail();
+  const about = studioCopy(site) || 'We’re three developers who’ve been making games together for over three years. We handle game design, programming and 3D art in-house, from our first prototypes to shipping on Steam.';
+  const catalog = document.getElementById('catalog');
+  document.title = 'IRENU — Independent Game Studio';
+  if (!catalog.childElementCount) {
+    catalog.innerHTML = `
+      ${location.search.includes('demo') && data.demo ? '<p class="notice">Demo mode</p>' : ''}
+      <section class="section" id="team">
+        <div class="studio-intro">
+          <div>
+            <span class="overline"><i class="stripes"></i>The studio</span>
+            <h2>We’re ${esc(site.name || 'IRENU')}</h2>
+          </div>
+          <div class="studio-copy">
+            ${paragraphs(about)}
+            <a class="text-link" href="https://store.steampowered.com/curator/44882680/" target="_blank" rel="noopener">${icon('steampowered')} IRENU on Steam ${arrow}</a>
+          </div>
         </div>
-        <div class="hero-cta">
-          <a class="btn primary" href="#/projects">Projects</a>
-          <a class="btn" href="#/team">About us</a>
+        ${members.length ? `<div class="grid-team">${members.map(playerCard).join('')}</div>` : ''}
+      </section>
+      <section class="section" id="contacts">
+        <div class="invite">
+          <div>
+            <span class="overline"><i class="stripes"></i>Publishing enquiries</span>
+            <h2>Play CHAINSLAM with us</h2>
+            <p>We’re looking for a Steam publisher. Get in touch to arrange a co-op session with our team.</p>
+          </div>
+          <a class="action hot" href="${esc(email)}?subject=CHAINSLAM%20%E2%80%94%20Co-op%20session">Request a playthrough ${arrow}</a>
         </div>
-      </div>
-      ${socialIcons(SOCIALS, 'socials hero-socials')}
-    </section>
-    <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}</div></div>
-
-    <section class="section" id="team">
-      ${sectionHead(++idx, 'About us', members.length)}
-      ${site.about ? `<div class="about reveal"><div class="prose">${paragraphs(site.about)}</div></div>` : ''}
-      ${members.length ? `<div class="grid-team">${members.map(playerCard).join('')}</div>` : ''}
-    </section>
-
-    <section class="section" id="projects">
-      ${sectionHead(++idx, 'Projects', projects.length)}
-      ${filters(projects)}
-      ${projects.length ? `<div class="grid-projects" id="project-grid">${projectGrid(projects)}</div>` : '<p class="empty">Nothing here yet</p>'}
-    </section>
-
-    ${(site.contacts || []).length || SOCIALS.length ? `
-    <section class="section" id="contacts">
-      ${sectionHead(++idx, 'Contact')}
-      ${SOCIALS.length ? `
-        <h3 class="sub-head reveal">Follow us</h3>
-        <div class="contacts">${SOCIALS.map(contactTile).join('')}</div>` : ''}
-      ${(site.contacts || []).length ? `
-        <h3 class="sub-head reveal">Write to us</h3>
-        <div class="contacts">${site.contacts.filter((c) => c && c.url).map(contactTile).join('')}</div>` : ''}
-    </section>` : ''}
-  `;
-  document.title = name;
-  app.querySelectorAll('[data-filter]').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      filter = btn.dataset.filter;
-      app.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('active', b === btn));
-      document.getElementById('project-grid').innerHTML = projectGrid(projects);
-      afterRender();
-    }));
-  afterRender();
+        <div class="contacts">${(site.contacts || []).filter(c => c?.url).map(contactTile).join('')}</div>
+      </section>
+      <section class="section" id="projects">
+        <span class="overline"><i class="stripes"></i>Archive</span>
+        <h2>More games</h2>
+        ${filters(projects)}
+        ${projects.length ? `<div class="grid-projects" id="project-grid">${projectGrid(projects)}</div>` : '<p class="empty">Nothing here yet</p>'}
+      </section>
+      <section class="section network">
+        <h2>Follow us</h2>
+        <div class="contacts">${SOCIALS.map(contactTile).join('')}</div>
+      </section>
+    `;
+    app.querySelectorAll('[data-filter]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        app.querySelectorAll('[data-filter]').forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', b === btn);
+        });
+        document.getElementById('project-grid').innerHTML = projectGrid(projects);
+        afterRender();
+      }));
+    afterRender();
+  }
   if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
-  else window.scrollTo(0, 0);
+  else if (location.hash) window.scrollTo(0, 0);
 }
 
 function renderMember(slug) {
@@ -278,6 +269,13 @@ function renderMember(slug) {
 }
 
 function renderProject(slug) {
+  const game = featured(slug);
+  if (game) {
+    app.innerHTML = gamePage(game, studioEmail());
+    document.title = game.title + ' — IRENU';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
   const p = data.projects.find((x) => x.slug === slug);
   if (!p) return renderNotFound();
   const links = projectLinks(p);
@@ -409,30 +407,60 @@ console.log(
 
 // ── роутер ─────────────────────────────────────────────
 function route() {
-  const [page, slug] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#/${page}`));
+  const [page, slug] = location.hash.replace(/^#\/?/, '').split('/').map(part => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  });
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#/${page || 'games'}`));
   if (page === String(EGG)) return render23();
+  if (!data && (page === 'member' || (page === 'project' && !featured(slug)))) {
+    app.innerHTML = '<div class="loading">Loading…</div>';
+    return;
+  }
   if (page === 'member') return renderMember(slug);
   if (page === 'project') return renderProject(slug);
   if (page === 'about') return renderHome('team');
-  if (['projects', 'team', 'contacts'].includes(page)) return renderHome(page);
+  if (['projects', 'team', 'contacts', 'games'].includes(page)) return renderHome(page);
   return renderHome();
 }
 
 async function start() {
+  initPlayer();
+  window.addEventListener('hashchange', route);
+  // A repeated click on the current hash should still scroll to that section.
+  document.querySelector('.topbar').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (link && link.hash === location.hash) route();
+  });
+  route();
+  const fs = document.getElementById('footer-socials');
+  fs.innerHTML = socialIcons(SOCIALS, 'socials footer-socials-row');
+  // The featured carousel and videos don't depend on the CMS or its CDN.
+  let timer;
   try {
-    data = await loadAll();
+    data = await Promise.race([
+      loadAll(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('CMS timeout')), 5500);
+      }),
+    ]);
   } catch (e) {
-    console.error(e);
-    app.innerHTML = `<p class="empty">Couldn't load the data. Please refresh in a moment.</p>`;
-    return;
+    console.warn('Using bundled portfolio', e);
+    data = await loadAll({ snapshot: true });
+  } finally {
+    clearTimeout(timer);
+  }
+  for (const m of data.members) {
+    m.projects = m.projects.map(p => {
+      const match = featured(p.slug);
+      return match ? { ...p, ...match, tags: [match.genre], year: null } : p;
+    });
   }
   const name = data.site.name || 'irenu';
-  document.querySelectorAll('[data-site-name]').forEach((el) => (el.textContent = name));
-  const fs = document.getElementById('footer-socials');
-  if (fs) fs.innerHTML = socialIcons(SOCIALS, 'socials footer-socials-row');
-  window.addEventListener('hashchange', route);
-  route();
+  document.querySelectorAll('[data-site-name]').forEach(el => { el.textContent = name; });
+  if (!app.querySelector('.focus-game, .egg-page')) route();
 }
 
 start();
+const markScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 24);
+window.addEventListener('scroll', markScroll, { passive: true });
+markScroll();
