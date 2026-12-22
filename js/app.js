@@ -3,8 +3,8 @@ import { changeScene } from './motion.js?v=studio11';
 import { loadAll, studioCopy } from './db.js?v=studio1';
 import { archiveOnly, featured, showcase, bindShowcase, gamePage, initPlayer, arrow } from './showcase.js?v=studio12';
 import { esc, paragraphs, safeUrl, hue, initials } from './util.js';
-import { BRAND } from './icons.js';
-import { SOCIALS } from './socials.js';
+import { BRAND } from './icons.js?v=studio14';
+import { SOCIALS } from './socials.js?v=studio14';
 
 const app = document.getElementById('app');
 document.getElementById('year').textContent = new Date().getFullYear();
@@ -26,6 +26,7 @@ function iconKey(url) {
   if (u.includes('steampowered') || u.includes('steamcommunity')) return 'steam';
   if (u.includes('github.com')) return 'github';
   if (u.includes('itch.io')) return 'itchdotio';
+  if (u.includes('instagram.com')) return 'instagram';
   if (u.includes('tiktok.com')) return 'tiktok';
   if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
   if (u.includes('tumblr.com')) return 'tumblr';
@@ -45,6 +46,8 @@ function prettyContact(url) {
   if (tg) return '@' + tg[1];
   const gh = u.match(/github\.com\/([\w-]+)\/?$/i);
   if (gh) return gh[1];
+  const ig = u.match(/instagram\.com\/([\w.]+)/i);
+  if (ig) return '@' + ig[1];
   const at = u.match(/(?:tiktok|youtube)\.com\/(@[\w.-]+)/i);
   if (at) return at[1];
   const xh = u.match(/\/\/(?:www\.)?(?:x|twitter)\.com\/([\w]+)/i);

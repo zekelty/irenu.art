@@ -352,6 +352,7 @@ dialog a { padding: 14px; }
   .contact-text b { font-size: 14px; }
   .contact-arrow { display: block; }
   .footer { flex-direction: column; }
+  .footer-socials-row { gap: clamp(2px, calc(12vw - 35px), 6px); flex-wrap: wrap; justify-content: center; }
   .game-intro { padding: 30px 0 44px; }
   .game-intro h1 { margin: 12px 0; font-size: 16vw; }
   .game-meta { margin: 16px 0 14px; gap: 6px; }
